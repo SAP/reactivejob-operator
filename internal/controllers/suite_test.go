@@ -149,11 +149,23 @@ var _ = BeforeSuite(func() {
 					if job.DeletionTimestamp.IsZero() {
 						status := &job.Status
 						oldStatus := status.DeepCopy()
+						if status.StartTime == nil {
+							status.StartTime = &metav1.Time{Time: time.Now()}
+						}
 						switch job.Annotations["testing.cs.sap.com/job-result"] {
 						case "success":
-							status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobComplete, Status: corev1.ConditionTrue}}
+							status.Conditions = []batchv1.JobCondition{
+								{Type: batchv1.JobComplete, Status: corev1.ConditionTrue},
+								{Type: batchv1.JobSuccessCriteriaMet, Status: corev1.ConditionTrue},
+							}
+							if status.CompletionTime == nil {
+								status.CompletionTime = &metav1.Time{Time: time.Now()}
+							}
 						case "failure":
-							status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue}}
+							status.Conditions = []batchv1.JobCondition{
+								{Type: batchv1.JobFailed, Status: corev1.ConditionTrue},
+								{Type: batchv1.JobFailureTarget, Status: corev1.ConditionTrue},
+							}
 						}
 						if reflect.DeepEqual(status, oldStatus) {
 							continue
